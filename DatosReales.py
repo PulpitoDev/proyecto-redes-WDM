@@ -3,7 +3,7 @@ import numpy as np, networkx as nx, geopandas as gpd
 from pyproj import Transformer
 from scipy.spatial import cKDTree
 
-# === Parámetros
+# Parámetros
 COMUNAS = ["Concepción", "Hualpén", "San Pedro de la Paz", "Talcahuano", "Chiguayante", "Penco"]
 CENTRO_DIR = "Plaza de la Independencia, Concepción, Chile"   # * centro para elegir sitios candidatos de OLT
 N_TOTAL = 3000                    # clientes totales (caso base)
