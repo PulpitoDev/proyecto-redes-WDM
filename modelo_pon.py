@@ -1,9 +1,8 @@
-# === Librerías ===
 import json, math, random, time, sys
 import networkx as nx, pulp as pl
 
-# === Parámetros en CLP (fuentes citadas; ver supuestos en el informe) ===
-N_TOTAL = 3000                                   # clientes totales (caso base)
+# Parámetros en CLP
+N_TOTAL = 3000                                   # clientes totales
 NIVELES = [100, 500, 1000]                       # tasa mínima simétrica por zona (Mbps)
 ESCENARIO_PRECIO = "medio"                       # "min", "medio" o "max": rango de precio de las tarjetas de puertos
 FILA = 16                                        # puertos por tarjeta (tarjetas de 16 puertos)
@@ -25,9 +24,6 @@ UNIDAD = 1e6                                     # el solver trabaja en millones
 CONFIGS = [(t, r) for t in PUERTOS for r in K_R]
 LIMITE_S = 60                                    # segundos máximos por MILP
 
-# === Estructura "mundo" (la misma para datos sintéticos y reales) ===
-# n[i], zona[i]: clientes y zona de cada punto de demanda; J: nodos candidatos de splitter; sitios: candidatos de OLT
-# dsj[s][j]: km por calle OLT->nodo ; dji[j][i]: km por calle nodo->punto ; rutas[s][j]: tramos de la ruta ; largo[e]: km del tramo
 
 def mundo_sintetico(n_puntos=24):
     rng = random.Random(0)
@@ -57,7 +53,7 @@ def mundo_sintetico(n_puntos=24):
 def cargar_mundo(ruta):
     with open(ruta, encoding="utf-8") as f: return json.load(f)
 
-# === MILP de diseño de la PON para una OLT fija en s ===
+# MILP de diseño de la PON para una OLT fija en s
 def resolver(s, mundo, m, limite=LIMITE_S):
     n, J, dsj, dji, rutas, largo = (mundo[k] for k in ("n", "J", "dsj", "dji", "rutas", "largo"))
     pares = {}                                                          # (i,j) -> configuraciones admisibles
@@ -122,7 +118,7 @@ def resolver(s, mundo, m, limite=LIMITE_S):
                 gpon=cuenta(lambda c: c[0] == "GPON"), xg=cuenta(lambda c: c[0] == "XG-PON"),
                 xgs=cuenta(lambda c: c[0] == "XGS-PON"), r8=cuenta(lambda c: c[1] == 8), diseno=diseno)
 
-# === Barrido de sitios para una semilla ===
+# Barrido de sitios para una semilla 
 TOL_COB = 0.005                                   # tolerancia de cobertura (0,5 puntos)
 
 def barrido(semilla, mundo, verbose=True):
