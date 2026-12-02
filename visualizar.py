@@ -1,4 +1,3 @@
-# === Librerías ===
 import sys, json, random
 import numpy as np
 import matplotlib.pyplot as plt
@@ -6,14 +5,14 @@ from matplotlib.collections import LineCollection
 from matplotlib.lines import Line2D
 import modelo_pon as M
 
-# === Uso: py visualizar.py [semilla] [sitio] ===  (sin sitio: usa el mejor del barrido)
+# Uso: py visualizar.py [semilla] [sitio]  (sin sitio: usa el mejor del barrido)
 semilla = int(sys.argv[1]) if len(sys.argv) > 1 else 1
 sitio = sys.argv[2] if len(sys.argv) > 2 else None
 mundo = M.cargar_mundo("datos_pon.json")
 M.N_TOTAL = sum(mundo["n"].values())
 assert "coords" in mundo, "datos_pon.json no tiene coordenadas: vuelve a correr datos_reales.py"
 
-# === Tasas por zona (mismo sorteo que el barrido) ===
+# Tasas por zona
 rng = random.Random(semilla)
 mz = {z: rng.choice(M.NIVELES) for z in sorted(set(mundo["zona"].values()))}
 m = {i: mz[z] for i, z in mundo["zona"].items()}
@@ -22,7 +21,7 @@ r = M.resolver(sitio, mundo, m)
 d, C, XY, PXY = r["diseno"], mundo["n"], mundo["coords"], mundo["puntos_xy"]
 req = sorted({e for j in d["splitters"] for e in mundo["rutas"][sitio][j]})   # tramos realmente necesarios (excluye restos del solver)
 
-# === Resumen del diseño ===
+# Resumen del diseño
 sp = d["splitters"]
 total = sum(c["cantidad"] for L in sp.values() for c in L)
 print(f"Semilla {semilla} | OLT en {sitio} | cobertura {100 * r['cob'] / M.N_TOTAL:.1f}% | costo {r['costo'] / 1e6:.1f} M$ CLP | {r['estado']}")
@@ -42,7 +41,7 @@ for j in sorted(sp, key=lambda j: -sum(c["cantidad"] for c in sp[j]))[:10]:
     conf = ", ".join(f"{c['cantidad']}x {c['tipo']} 1:{c['razon']}" for c in sp[j])
     print(f"  {j} | {XY[j][0]:.4f}, {XY[j][1]:.4f} | {conf} | {sum(c['cantidad'] for c in sp[j])} | {serv.get(j, 0)}")
 
-# === Mapa ===
+# Mapa
 lat0 = np.mean([v[1] for v in PXY.values()])
 fig, (a1, a2) = plt.subplots(1, 2, figsize=(19, 9.5))
 segs = [(XY[u], XY[v]) for u, v in (e.split("|") for e in mundo["largo"])]
