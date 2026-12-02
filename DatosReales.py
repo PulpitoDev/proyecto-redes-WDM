@@ -1,35 +1,32 @@
-# === Librerías ===
 import json, math, os
 import numpy as np, networkx as nx, geopandas as gpd
 from pyproj import Transformer
 from scipy.spatial import cKDTree
 
-# === Parámetros (ajustar; los marcados con * son supuestos de diseño) ===
+# === Parámetros
 COMUNAS = ["Concepción", "Hualpén", "San Pedro de la Paz", "Talcahuano", "Chiguayante", "Penco"]
 CENTRO_DIR = "Plaza de la Independencia, Concepción, Chile"   # * centro para elegir sitios candidatos de OLT
-N_TOTAL = 3000                    # * clientes totales (caso base)
+N_TOTAL = 3000                    # clientes totales (caso base)
 DMAX_KM = 20.0                    # alcance máximo por calle
-CELDA_M = 1500                    # * tamaño de celda de demanda (m): cada celda es un punto de demanda
-ZONA_M = 4500                     # * tamaño de zona de distribución (m): agrupa celdas para el sorteo de tasas
-J_M = 1500                        # * separación de nodos candidatos de splitter (m)
-SITIOS_M, SITIOS_RADIO_KM = 3000, 6.0   # * grilla y radio (km) alrededor del centro para sitios candidatos de OLT
-RADIO_DIST_KM = 3.0               # * distancia máxima splitter -> punto de demanda considerada
-RIESGO = "riesgo.geojson"         # opcional: polígonos donde no se permite OLT ni splitters (capas oficiales de riesgo)
+CELDA_M = 1500                    # tamaño de celda de demanda (m): cada celda es un punto de demanda
+ZONA_M = 4500                     # tamaño de zona de distribución (m): agrupa celdas para el sorteo de tasas
+J_M = 1500                        # separación de nodos candidatos de splitter (m)
+SITIOS_M, SITIOS_RADIO_KM = 3000, 6.0   # grilla y radio (km) alrededor del centro para sitios candidatos de OLT
+RADIO_DIST_KM = 3.0               # distancia máxima splitter -> punto de demanda considerada
 SALIDA = "datos_pon.json"
 
-# === 1. Descarga desde OpenStreetMap (requiere internet) ===
+# OpenStreetMap 
 def descargar():
     import osmnx as ox
     comunas = ox.geocode_to_gdf([f"{c}, Región del Biobío, Chile" for c in COMUNAS])
-    zona = comunas.geometry.union_all().buffer(0.01)             # ~1 km de holgura
+    zona = comunas.geometry.union_all().buffer(0.01)             
     G = ox.graph_from_polygon(zona, network_type="drive")
     edif = ox.features_from_polygon(zona, tags={"building": True})
-    centro = ox.geocode(CENTRO_DIR)                                # (lat, lon)
+    centro = ox.geocode(CENTRO_DIR)                                
     return G, edif, centro, comunas
 
-# === 2. Procesamiento (no usa internet: se puede probar con datos simulados) ===
+# Procesamiento
 def procesar(G, edif, centro, comunas=None, riesgo=None):
-    # grafo no dirigido simple con largo en metros
     H = nx.Graph()
     for u, v, d in G.edges(data=True):
         l = float(d["length"])
@@ -43,14 +40,7 @@ def procesar(G, edif, centro, comunas=None, riesgo=None):
     arbol = cKDTree(xy)
     nodo_mas_cercano = lambda x, y: nodos[int(arbol.query([x, y])[1])]
 
-    # zonas de riesgo (opcional): se excluyen nodos dentro de los polígonos
-    prohibidos = set()
-    if riesgo is not None and len(riesgo):
-        from shapely.geometry import Point
-        union = riesgo.to_crs(epsg).geometry.union_all()
-        prohibidos = {v for v, (x, y) in zip(nodos, xy) if union.contains(Point(x, y))}
-
-    # demanda: edificios -> celdas; clientes proporcionales al área construida (aproximación)
+    # demanda: edificios -> celdas; clientes proporcionales al área construida
     e = edif[edif.geometry.type.isin(["Polygon", "MultiPolygon"])].to_crs(epsg)
     cen = e.geometry.centroid
     area = e.geometry.area.values
